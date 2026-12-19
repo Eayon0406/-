@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>何逸涵 · HE YIHAN — AI Explorer</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" />
+<style>
+/* ===================== 基础 ===================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#04050a;
+  --ink:#eaf2ff;
+  --dim:#8b97b4;
+  --cyan:#22e6ff;
+  --blue:#3b7bff;
+  --violet:#8b5cf6;
+  --pink:#ff2e88;
+  --lime:#b8ff3d;
+  --glass:rgba(130,160,255,.06);
+  --line:rgba(140,170,255,.14);
+  --font:"Noto Sans SC","PingFang SC","Microsoft YaHei","Heiti SC",system-ui,-apple-system,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  cursor:none;
+}
+@media (hover:none){body{cursor:auto}}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(34,230,255,.3);color:#fff}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:#04050a}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--violet));border-radius:8px}
+
+/* ===================== 背景层 ===================== */
+#net{position:fixed;inset:0;z-index:0;display:block}
+.aurora{position:fixed;inset:-20%;z-index:-1;pointer-events:none;filter:blur(90px);opacity:.55}
+.aurora i{position:absolute;display:block;border-radius:50%;mix-blend-mode:screen}
+.aurora i:nth-child(1){width:46vw;height:46vw;left:-6vw;top:2vh;background:radial-gradient(circle at 30% 30%,#1e6bff,transparent 65%);animation:float1 22s ease-in-out infinite}
+.aurora i:nth-child(2){width:42vw;height:42vw;right:-8vw;top:18vh;background:radial-gradient(circle at 60% 40%,#a530ff,transparent 62%);animation:float2 26s ease-in-out infinite}
+.aurora i:nth-child(3){width:38vw;height:38vw;left:25vw;bottom:-10vh;background:radial-gradient(circle at 50% 50%,#00e0c6,transparent 60%);animation:float3 30s ease-in-out infinite}
+@keyframes float1{50%{transform:translate3d(6vw,4vh,0) scale(1.15)}}
+@keyframes float2{50%{transform:translate3d(-5vw,6vh,0) scale(1.1)}}
+@keyframes float3{50%{transform:translate3d(4vw,-5vh,0) scale(1.2)}}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.045;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>")}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(0,0,0,.75) 100%)}
+
+/* 顶部进度条 */
+#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));
+  box-shadow:0 0 14px var(--cyan)}
+
+/* 自定义光标 */
+.cur,.cur-dot{position:fixed;top:0;left:0;z-index:99;pointer-events:none;border-radius:50%;translate:-50% -50%}
+.cur{width:34px;height:34px;border:1px solid rgba(34,230,255,.65);transition:width .25s,height .25s,background .25s,border-color .25s;backdrop-filter:blur(2px)}
+.cur-dot{width:4px;height:4px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.cur.big{width:64px;height:64px;background:rgba(34,230,255,.12);border-color:rgba(255,46,136,.7)}
+@media (hover:none){.cur,.cur-dot{display:none}}
+
+/* ===================== 开屏 ===================== */
+#boot{position:fixed;inset:0;z-index:90;background:#04050a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:26px;transition:opacity .7s,visibility .7s}
+#boot.off{opacity:0;visibility:hidden}
+.boot-txt{font-size:12px;letter-spacing:.5em;color:var(--dim);text-transform:uppercase}
+.boot-bar{width:min(340px,60vw);height:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.boot-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));box-shadow:0 0 12px var(--cyan);transition:width .25s}
+.boot-name{font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:.3em;
+  background:linear-gradient(90deg,#fff,var(--cyan),#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ===================== 导航 ===================== */
+header{position:fixed;top:0;left:0;right:0;z-index:50;padding:20px clamp(16px,4vw,54px);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
+header.solid{background:rgba(4,5,10,.62);backdrop-filter:blur(16px);border-bottom-color:var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.18em;font-size:13px}
+.logo b{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.75)}}
+nav{display:flex;gap:clamp(12px,2.4vw,34px);font-size:12.5px;letter-spacing:.16em;color:var(--dim)}
+nav a{position:relative;padding:6px 0;transition:color .3s}
+nav a::after{content:"";position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);transition:width .35s}
+nav a:hover,nav a.on{color:#fff}
+nav a:hover::after,nav a.on::after{width:100%}
+@media(max-width:720px){nav{gap:14px;font-size:11px;letter-spacing:.06em}.logo span{display:none}}
+
+/* ===================== 通用 ===================== */
+main{position:relative;z-index:4}
+section{position:relative;padding:clamp(78px,11vh,140px) clamp(20px,6vw,80px)}
+.wrap{max-width:1180px;margin:0 auto}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.42em;color:var(--dim);text-transform:uppercase;margin-bottom:22px}
+.eyebrow::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+h2.big{font-size:clamp(30px,5.4vw,64px);font-weight:900;line-height:1.04;letter-spacing:-.02em;margin-bottom:26px}
+.grad{background:linear-gradient(100deg,var(--cyan),#7aa2ff 40%,var(--violet) 70%,var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.reveal{opacity:0;transform:translateY(38px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===================== HERO ===================== */
+#hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;padding-bottom:80px}
+.hero-inner{max-width:1180px;margin:0 auto;width:100%}
+.tag{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border:1px solid var(--line);border-radius:100px;
+  font-size:11.5px;letter-spacing:.22em;color:#bcd0ff;background:rgba(110,150,255,.06);backdrop-filter:blur(8px);margin-bottom:30px}
+.tag i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);animation:pulse 1.6s infinite}
+
+.name{position:relative;font-size:clamp(58px,15.5vw,190px);font-weight:900;line-height:.86;letter-spacing:-.045em;margin-bottom:8px;
+  background:linear-gradient(180deg,#ffffff 8%,#c9dcff 45%,#4e6cad 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;user-select:none}
+.name::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;
+  background:linear-gradient(180deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;
+  opacity:.55;clip-path:inset(0 0 100% 0);animation:glitch 5.5s infinite}
+@keyframes glitch{
+  0%,92%,100%{clip-path:inset(0 0 100% 0);transform:none}
+  93%{clip-path:inset(12% 0 62% 0);transform:translate3d(-6px,0,0)}
+  94%{clip-path:inset(48% 0 30% 0);transform:translate3d(7px,0,0)}
+  95%{clip-path:inset(72% 0 8% 0);transform:translate3d(-4px,0,0)}
+  96%{clip-path:inset(28% 0 55% 0);transform:translate3d(5px,0,0)}
+  97%{clip-path:inset(0 0 100% 0)}
+}
+.latin{font-size:clamp(11px,1.6vw,15px);letter-spacing:.62em;color:#7f8fb4;margin-bottom:34px}
+.hero-sub{max-width:620px;font-size:clamp(14px,1.6vw,17px);line-height:1.9;color:#a9b8d6}
+.hero-sub b{color:#fff;font-weight:700}
+.typed{color:var(--cyan);font-weight:700}
+.caret{display:inline-block;width:2px;height:1em;background:var(--cyan);vertical-align:-2px;margin-left:2px;animation:blink .9s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:42px}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:100px;font-size:13.5px;font-weight:700;letter-spacing:.08em;
+  border:1px solid var(--line);overflow:hidden;transition:transform .3s,box-shadow .3s,border-color .3s;background:transparent;color:var(--ink);font-family:inherit;cursor:none}
+.btn:hover{transform:translateY(-3px)}
+.btn.pri{background:linear-gradient(100deg,var(--cyan),#5b8bff 50%,var(--violet));color:#04050a;border-color:transparent;box-shadow:0 10px 40px -12px rgba(34,230,255,.85)}
+.btn.pri:hover{box-shadow:0 18px 56px -12px rgba(139,92,246,.95)}
+.btn.gho:hover{border-color:rgba(34,230,255,.6);box-shadow:0 0 30px -8px rgba(34,230,255,.5)}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.5) 50%,transparent 80%);
+  transform:translateX(-120%);transition:transform .7s}
+.btn:hover::before{transform:translateX(120%)}
+
+.hero-meta{display:flex;flex-wrap:wrap;gap:clamp(18px,5vw,64px);margin-top:72px;padding-top:26px;border-top:1px solid var(--line)}
+.hero-meta div small{display:block;font-size:10.5px;letter-spacing:.34em;color:#69769a;margin-bottom:8px}
+.hero-meta div span{font-size:clamp(15px,2vw,21px);font-weight:700;letter-spacing:.02em}
+
+.scroll-hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;
+  font-size:10px;letter-spacing:.4em;color:#5f6c8e}
+.scroll-hint i{width:1px;height:46px;background:linear-gradient(var(--cyan),transparent);animation:drop 2s infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* 滚动跑马灯 */
+.marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;overflow:hidden;background:rgba(10,14,26,.5);position:relative;z-index:4}
+.marquee div{display:flex;gap:44px;width:max-content;animation:slide 26s linear infinite;white-space:nowrap}
+.marquee span{font-size:clamp(13px,1.6vw,17px);font-weight:700;letter-spacing:.28em;color:#6c7ba0;text-transform:uppercase}
+.marquee span b{color:var(--cyan)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* ===================== 关于 ===================== */
+.about-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(26px,5vw,64px);align-items:start}
+@media(max-width:860px){.about-grid{grid-template-columns:1fr}}
+.about-p{font-size:clamp(14.5px,1.5vw,16.5px);line-height:2.15;color:#a3b2ce}
+.about-p + .about-p{margin-top:22px}
+.about-p strong{color:#fff;font-weight:700}
+.quote{margin-top:34px;padding:22px 26px;border-left:2px solid var(--cyan);background:linear-gradient(90deg,rgba(34,230,255,.09),transparent);
+  font-size:clamp(15px,1.8vw,19px);font-weight:700;line-height:1.7;color:#e7f2ff}
+.quote small{display:block;margin-top:10px;font-size:11px;letter-spacing:.3em;color:#6b789c;font-weight:400}
+
+.cards{display:grid;gap:14px}
+.card{position:relative;padding:24px 24px 22px;border:1px solid var(--line);border-radius:18px;background:var(--glass);
+  backdrop-filter:blur(10px);overflow:hidden;transition:transform .45s,border-color .45s,box-shadow .45s}
+.card:hover{transform:translateY(-5px);border-color:rgba(34,230,255,.42);box-shadow:0 22px 60px -28px rgba(34,230,255,.65)}
+.card::after{content:"";position:absolute;inset:0;background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(34,230,255,.16),transparent 65%);
+  opacity:0;transition:opacity .45s;pointer-events:none}
+.card:hover::after{opacity:1}
+.card small{font-size:10.5px;letter-spacing:.34em;color:#6b789c}
+.card b{display:block;margin:9px 0 6px;font-size:clamp(19px,2.4vw,26px);font-weight:900;letter-spacing:-.01em}
+.card p{font-size:12.5px;color:#8b99b8;line-height:1.75}
+
+/* ===================== 技能 ===================== */
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px;margin-top:14px}
+.skill{padding:26px 24px;border:1px solid var(--line);border-radius:18px;background:rgba(12,16,28,.5);backdrop-filter:blur(8px);
+  transition:transform .4s,border-color .4s,background .4s}
+.skill:hover{transform:translateY(-6px);border-color:rgba(139,92,246,.5);background:rgba(20,16,36,.62)}
+.skill-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.skill-h b{font-size:15.5px;font-weight:800;letter-spacing:.02em}
+.skill-h em{font-style:normal;font-size:11px;letter-spacing:.16em;color:var(--cyan)}
+.skill p{font-size:12.5px;color:#8794b3;line-height:1.8;margin-bottom:18px;min-height:44px}
+.track{height:3px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));
+  box-shadow:0 0 12px rgba(34,230,255,.8);transition:width 1.6s cubic-bezier(.16,1,.3,1)}
+
+/* ===================== 实验室 ===================== */
+.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:18px;margin-top:16px}
+.lab{position:relative;padding:30px 26px;border-radius:20px;border:1px solid var(--line);background:
+  linear-gradient(160deg,rgba(30,40,70,.55),rgba(8,10,18,.7));overflow:hidden;transform-style:preserve-3d;
+  transition:transform .18s ease-out,border-color .4s,box-shadow .4s}
+.lab:hover{border-color:rgba(255,46,136,.45);box-shadow:0 30px 70px -34px rgba(139,92,246,.9)}
+.lab-num{font-size:11px;letter-spacing:.34em;color:#6a7799;margin-bottom:20px}
+.lab h3{font-size:clamp(18px,2.2vw,22px);font-weight:900;margin-bottom:12px;letter-spacing:-.01em}
+.lab p{font-size:12.8px;line-height:1.85;color:#94a2c0}
+.lab-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.lab-tags span{font-size:10.5px;padding:4px 9px;border-radius:6px;border:1px solid rgba(140,170,255,.22);color:#9fb2d8;letter-spacing:.08em}
+.lab::before{content:"";position:absolute;top:-40%;right:-30%;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.4),transparent 68%);filter:blur(14px);opacity:.7;transition:opacity .5s}
+.lab:hover::before{opacity:1}
+
+/* ===================== 时间线 ===================== */
+.tl{position:relative;margin-top:26px;padding-left:34px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;background:linear-gradient(180deg,var(--cyan),var(--violet),transparent)}
+.tl-item{position:relative;padding:0 0 40px 0}
+.tl-item::before{content:"";position:absolute;left:-33px;top:6px;width:15px;height:15px;border-radius:50%;border:1px solid var(--cyan);
+  background:#04050a;box-shadow:0 0 16px rgba(34,230,255,.8)}
+.tl-item::after{content:"";position:absolute;left:-29px;top:10px;width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:pulse 2.2s infinite}
+.tl-item time{font-size:11px;letter-spacing:.34em;color:var(--cyan);display:block;margin-bottom:8px}
+.tl-item h4{font-size:clamp(16px,2vw,20px);font-weight:800;margin-bottom:8px}
+.tl-item p{font-size:13px;line-height:1.9;color:#8e9cbb;max-width:640px}
+
+/* ===================== 数据 ===================== */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin-top:20px;
+  border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--line)}
+.stat{padding:clamp(24px,4vw,40px) 20px;text-align:center;background:#06080f;transition:background .4s}
+.stat:hover{background:#0a0f1d}
+.stat b{display:block;font-size:clamp(30px,4.6vw,52px);font-weight:900;line-height:1;letter-spacing:-.03em;
+  background:linear-gradient(180deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat small{display:block;margin-top:12px;font-size:10.5px;letter-spacing:.3em;color:#6d7a9c}
+
+/* ===================== 终端 ===================== */
+.term-wrap{max-width:860px;margin:0 auto;border-radius:16px;border:1px solid rgba(34,230,255,.24);
+  background:rgba(4,8,14,.86);backdrop-filter:blur(14px);overflow:hidden;box-shadow:0 40px 90px -40px rgba(34,230,255,.55)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid rgba(140,170,255,.14);background:rgba(255,255,255,.03)}
+.term-bar i{width:10px;height:10px;border-radius:50%;display:block}
+.term-bar i:nth-child(1){background:#ff5f57}.term-bar i:nth-child(2){background:#febc2e}.term-bar i:nth-child(3){background:#28c840}
+.term-bar span{margin-left:8px;font-size:11px;letter-spacing:.2em;color:#6f7d9e}
+.term-body{padding:20px 18px;height:290px;overflow-y:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.9}
+.term-body::-webkit-scrollbar{width:6px}
+.term-body::-webkit-scrollbar-thumb{background:rgba(34,230,255,.4);border-radius:6px}
+.term-body .u{color:var(--cyan)}
+.term-body .o{color:#93a3c4;white-space:pre-wrap}
+.term-body .ok{color:var(--lime)}
+.term-body .er{color:#ff6b8a}
+.term-input{display:flex;align-items:center;gap:10px;padding:14px 18px;border-top:1px solid rgba(140,170,255,.14);background:rgba(255,255,255,.02)}
+.term-input span{color:var(--pink);font-family:ui-monospace,monospace;font-size:13px}
+.term-input input{flex:1;background:transparent;border:none;outline:none;color:#eaf2ff;font-family:ui-monospace,monospace;font-size:13px;cursor:none}
+
+/* ===================== 结尾 ===================== */
+#outro{text-align:center;padding-bottom:120px}
+#outro h2{font-size:clamp(34px,7.5vw,86px);font-weight:900;line-height:1.02;letter-spacing:-.03em;margin-bottom:26px}
+#outro p{color:#8fa0c2;font-size:14.5px;line-height:2;max-width:520px;margin:0 auto 42px}
+footer{border-top:1px solid var(--line);padding:30px clamp(20px,6vw,80px);display:flex;flex-wrap:wrap;gap:14px;
+  justify-content:space-between;align-items:center;font-size:11.5px;letter-spacing:.2em;color:#5d6a8b}
+footer b{color:#9fb2d8;font-weight:700}
+
+/* 鼠标光圈 */
+#glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:1;translate:-50% -50%;
+  background:radial-gradient(circle,rgba(60,120,255,.13),transparent 62%);filter:blur(16px);transition:opacity .5s}
+</style>
+</head>
+<body>
+
+<!-- 开屏 -->
+<div id="boot">
+  <div class="boot-name">何逸涵</div>
+  <div class="boot-bar"><i></i></div>
+  <div class="boot-txt">initializing universe…</div>
+</div>
+
+<div class="aurora"><i></i><i></i><i></i></div>
+<canvas id="net"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div id="glow"></div>
+<div id="bar"></div>
+<div class="cur"></div>
+<div class="cur-dot"></div>
+
+<header id="hd">
+  <a class="logo" href="#hero"><b></b>HE YIHAN<span> / 何逸涵</span></a>
+  <nav id="nav">
+    <a href="#about">关于</a>
+    <a href="#skills">能力</a>
+    <a href="#lab">实验室</a>
+    <a href="#timeline">轨迹</a>
+    <a href="#term">终端</a>
+  </nav>
+</header>
+
+<main>
+<!-- ===== HERO ===== -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="tag reveal"><i></i>AI EXPLORER · BORN 2010 · ONLINE</div>
+    <h1 class="name" data-t="何逸涵">何逸涵</h1>
+    <div class="latin reveal">H E &nbsp; Y I H A N &nbsp;·&nbsp; 生成式 AI 玩家</div>
+    <p class="hero-sub reveal">
+      <span class="typed" id="typed"></span><span class="caret"></span><br>
+      2010 年出生，<b>AI 重度爱好者</b>。<br>
+      如果你把「未来」当成一个待开发的软件，那我就是那个一直在按 F5 的人。
+    </p>
+    <div class="hero-actions reveal">
+      <a class="btn pri" href="#lab">进入我的实验室 →</a>
+      <a class="btn gho" href="#term">敲几句命令 ⌘</a>
+    </div>
+    <div class="hero-meta reveal">
+      <div><small>BORN</small><span>2010</span></div>
+      <div><small>FOCUS</small><span>AI / Prompt / Agent</span></div>
+      <div><small>MODE</small><span>好奇 · 折腾 · 复现</span></div>
+      <div><small>STATUS</small><span style="color:var(--lime)">● 正在升级</span></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>SCROLL</span><i></i></div>
+</section>
+
+<div class="marquee">
+  <div>
+    <span>PROMPT <b>◆</b> AGENT <b>◆</b> AI ART <b>◆</b> AUTOMATION <b>◆</b> CURIOUS FOREVER <b>◆</b></span>
+    <span>PROMPT <b>◆</b> AGENT <b>◆</b> AI ART <b>◆</b> AUTOMATION <b>◆</b> CURIOUS FOREVER <b>◆</b></span>
+  </div>
+</div>
+
+<!-- ===== 关于 ===== -->
+<section id="about">
+  <div class="wrap">
+    <div class="eyebrow reveal">01 — ABOUT ME</div>
+    <div class="about-grid">
+      <div>
+        <h2 class="big reveal">一个 2010 年出生、<br><span class="grad">被 AI 迷住的少年。</span></h2>
+        <p class="about-p reveal">
+          我叫<strong>何逸涵</strong>。别人手机里装的是游戏，我手机里装的是一堆 AI 应用的图标。
+          第一次发现「输入一句话，它就能写出代码、画出图片、聊出观点」的时候，我脑子里只有一个念头：
+          <strong>这东西我得玩明白。</strong>
+        </p>
+        <p class="about-p reveal">
+          于是我开始研究提示词怎么写得更好、模型为什么会答错、一个想法怎么从零变成一个能跑的小工具。
+          我不喜欢只当用户——<strong>我更想当那个把 AI 拼起来、让它替我干活的人。</strong>
+        </p>
+        <p class="about-p reveal">
+          现在的我，一边上学一边折腾：白天写作业，晚上写 prompt；周末搭点小东西，
+          偶尔也会被一个 bug 卡到凌晨。但每次它跑通的那一刻，值。
+        </p>
+        <div class="quote reveal">
+          “AI 不是答案，它是一把放大器——你有多好奇，它就有多强。”
+          <small>— 何逸涵的备忘录</small>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card reveal"><small>IDENTITY</small><b>2010 · 少年</b><p>最大的资本不是经验，是不怕推倒重来。</p></div>
+        <div class="card reveal"><small>OBSESSION</small><b>AI 全栈玩家</b><p>从提示词到智能体，从画图到自动化，全部想摸一遍。</p></div>
+        <div class="card reveal"><small>CURSOR</small><b>永远在试</b><p>先跑起来，再问为什么——这是我所有项目的第一步。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 技能 ===== -->
+<section id="skills">
+  <div class="wrap">
+    <div class="eyebrow reveal">02 — CAPABILITIES</div>
+    <h2 class="big reveal">我正在点亮的<span class="grad">技能树</span></h2>
+    <div class="skill-grid">
+      <div class="skill reveal">
+        <div class="skill-h"><b>提示工程</b><em>PROMPT</em></div>
+        <p>把一句模糊的想法，拆成模型能一次听懂的结构化指令。</p>
+        <div class="track"><i data-w="88"></i></div>
+      </div>
+      <div class="skill reveal">
+        <div class="skill-h"><b>AI 智能体</b><em>AGENT</em></div>
+        <p>让模型会用工具、会多步推理，自己把一件事从头做完。</p>
+        <div class="track"><i data-w="76"></i></div>
+      </div>
+      <div class="skill reveal">
+        <div class="skill-h"><b>Python 小工具</b><em>CODE</em></div>
+        <p>写点脚本把重复劳动自动化，让机器替我加班。</p>
+        <div class="track"><i data-w="70"></i></div>
+      </div>
+      <div class="skill reveal">
+        <div class="skill-h"><b>AI 视觉创作</b><em>VISUAL</em></div>
+        <p>用模型生成图、做海报、拼分镜，把想象直接变成画面。</p>
+        <div class="track"><i data-w="82"></i></div>
+      </div>
+      <div class="skill reveal">
+        <div class="skill-h"><b>模型调优思维</b><em>TUNING</em></div>
+        <p>看输出、找问题、改输入，循环到它真的变好用为止。</p>
+        <div class="track"><i data-w="72"></i></div>
+      </div>
+      <div class="skill reveal">
+        <div class="skill-h"><b>折腾力</b><em>CURIOSITY</em></div>
+        <p>看到新模型就想上手，看到新工具就想拆开看。</p>
+        <div class="track"><i data-w="99"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 实验室 ===== -->
+<section id="lab">
+  <div class="wrap">
+    <div class="eyebrow reveal">03 — MY LAB</div>
+    <h2 class="big reveal">四个<span class="grad">正在探索</span>的方向</h2>
+    <div class="lab-grid">
+      <div class="lab reveal">
+        <div class="lab-num">DIR / 01</div>
+        <h3>提示词实验室</h3>
+        <p>同一个人、同一个模型，只改一句指令，输出可以差出一个世界。我在收集那些「一说就懂」的表达方式。</p>
+        <div class="lab-tags"><span>Prompt</span><span>结构化指令</span><span>对比测试</span></div>
+      </div>
+      <div class="lab reveal">
+        <div class="lab-num">DIR / 02</div>
+        <h3>智能体小队</h3>
+        <p>一个模型不够用的时候，就让几个模型分工：一个查、一个想、一个写、一个检查。看着它们自己协作，很像在带团队。</p>
+        <div class="lab-tags"><span>Agent</span><span>工作流</span><span>多步推理</span></div>
+      </div>
+      <div class="lab reveal">
+        <div class="lab-num">DIR / 03</div>
+        <h3>AI 视觉工厂</h3>
+        <p>从一句描述到一张成图，再到一整套风格统一的画面。比例、光线、构图，全靠和模型反复磨合。</p>
+        <div class="lab-tags"><span>文生图</span><span>风格迁移</span><span>视觉叙事</span></div>
+      </div>
+      <div class="lab reveal">
+        <div class="lab-num">DIR / 04</div>
+        <h3>自动化的快乐</h3>
+        <p>把每天要重复做的事，拆成步骤交给脚本和模型。省下来的时间，拿去研究下一个新模型。</p>
+        <div class="lab-tags"><span>Python</span><span>自动化</span><span>API</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 时间线 ===== -->
+<section id="timeline">
+  <div class="wrap">
+    <div class="eyebrow reveal">04 — TRAJECTORY</div>
+    <h2 class="big reveal">我的<span class="grad">时间线</span></h2>
+    <div class="tl">
+      <div class="tl-item reveal">
+        <time>2010</time>
+        <h4>上线成功</h4>
+        <p>2010 年，何逸涵正式发布 1.0 版本。当时还没有 AI 能陪我聊天，只有好奇心在后台一直运行。</p>
+      </div>
+      <div class="tl-item reveal">
+        <time>觉醒时刻</time>
+        <h4>「它怎么知道的？」</h4>
+        <p>第一次认真和 AI 对话，被它的回答惊到。从那一刻起，它不再是一个软件，而是一个我想研究透的对手兼搭档。</p>
+      </div>
+      <div class="tl-item reveal">
+        <time>现在</time>
+        <h4>每天和模型说话</h4>
+        <p>写提示词、拆需求、试新模型、踩坑再爬出来。我开始明白：会用 AI，和会指挥 AI，是两件完全不同的事。</p>
+      </div>
+      <div class="tl-item reveal">
+        <time>下一步</time>
+        <h4>造一个真正属于自己的 AI</h4>
+        <p>不只是使用，而是创造：一个有自己想法、能独立完成任务的智能体。这条路很长，但我想走到底。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 数据 ===== -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow reveal">05 — NUMBERS</div>
+    <h2 class="big reveal">几个<span class="grad">关于我</span>的数字</h2>
+    <div class="stats reveal">
+      <div class="stat"><b data-n="2010" data-suffix="">2010</b><small>出生年份</small></div>
+      <div class="stat"><b data-n="16" data-suffix="岁">0</b><small>当前版本</small></div>
+      <div class="stat"><b data-n="365" data-suffix="+">0</b><small>天在学 AI</small></div>
+      <div class="stat"><b data-n="9999" data-suffix="+">0</b><small>次 Prompt 尝试</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 终端 ===== -->
+<section id="term">
+  <div class="wrap">
+    <div class="eyebrow reveal" style="justify-content:center;display:flex">06 — CONTACT</div>
+    <h2 class="big reveal" style="text-align:center">敲点东西<span class="grad">试试</span></h2>
+    <p class="reveal" style="text-align:center;color:#8fa0c2;font-size:13.5px;margin-bottom:34px">输入 <b style="color:var(--cyan)">help</b> 看看我能做什么</p>
+    <div class="term-wrap reveal">
+      <div class="term-bar"><i></i><i></i><i></i><span>heyihan@ai-lab — zsh</span></div>
+      <div class="term-body" id="termBody"></div>
+      <div class="term-input">
+        <span>❯</span>
+        <input id="termIn" autocomplete="off" spellcheck="false" placeholder="type a command…" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 结尾 ===== -->
+<section id="outro">
+  <div class="wrap">
+    <h2 class="reveal">一起搞点<br><span class="grad">AI 的东西</span></h2>
+    <p class="reveal">如果你也在研究提示词、智能体，或者只是单纯对 AI 好奇——<br>那我们大概率能聊到半夜。</p>
+    <div class="reveal" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap">
+      <a class="btn pri" href="#hero">回到顶部 ↑</a>
+      <a class="btn gho" href="#lab">再看一眼实验室</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div>© 2026 <b>何逸涵</b> · BORN 2010</div>
+  <div>CRAFTED WITH CODE & CURIOSITY</div>
+</footer>
+
+<script>
+/* ===================== 粒子网络 ===================== */
+(function(){
+  var cv = document.getElementById('net');
+  var ctx = cv.getContext('2d');
+  var W, H, DPR, pts = [], mouse = {x:-9999,y:-9999};
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    var n = Math.min(110, Math.floor(W * H / 15000));
+    pts = [];
+    for (var i=0;i<n;i++){
+      pts.push({
+        x: Math.random()*W, y: Math.random()*H,
+        vx: (Math.random()-.5)*0.35, vy: (Math.random()-.5)*0.35,
+        r: Math.random()*1.6 + 0.6
+      });
+    }
+  }
+  var t = 0;
+  function draw(){
+    t += 0.006;
+    ctx.clearRect(0,0,W,H);
+
+    // 远景网格地平线
+    ctx.save();
+    ctx.strokeStyle = 'rgba(60,130,255,.07)';
+    ctx.lineWidth = 1;
+    var hz = H * 0.72;
+    for (var i=0;i<14;i++){
+      var y = hz + Math.pow(i/13, 2.2) * (H - hz) + (t*26 % 40);
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+    }
+    for (var j=-12;j<=12;j++){
+      ctx.beginPath();
+      ctx.moveTo(W/2 + j*16, hz);
+      ctx.lineTo(W/2 + j*W*0.16, H);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (var k=0;k<pts.length;k++){
+      var p = pts[k], q;
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+
+      var dx = p.x - mouse.x, dy = p.y - mouse.y;
+      var d2 = dx*dx + dy*dy;
+      if (d2 < 20000 && d2 > 1){
+        var f = (1 - d2/20000) * 0.9 / Math.sqrt(d2);
+        p.x += dx*f; p.y += dy*f;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(140,200,255,.55)';
+      ctx.fill();
+
+      for (q=k+1;q<pts.length;q++){
+        var o = pts[q];
+        var ax = p.x-o.x, ay = p.y-o.y;
+        var dd = ax*ax + ay*ay;
+        if (dd < 15000){
+          var a = (1 - dd/15000) * 0.32;
+          ctx.beginPath();
+          ctx.moveTo(p.x,p.y); ctx.lineTo(o.x,o.y);
+          ctx.strokeStyle = 'rgba(70,170,255,' + a + ')';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', function(e){ mouse.x = e.clientX; mouse.y = e.clientY; });
+  resize(); draw();
+})();
+
+/* ===================== 光标 ===================== */
+(function(){
+  var cur = document.querySelector('.cur'), dot = document.querySelector('.cur-dot');
+  var cx = -100, cy = -100, tx = -100, ty = -100;
+  document.addEventListener('mousemove', function(e){
+    tx = e.clientX; ty = e.clientY;
+    dot.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
+  });
+  (function loop(){
+    cx += (tx-cx)*0.16; cy += (ty-cy)*0.16;
+    cur.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
+    requestAnimationFrame(loop);
+  })();
+  var hov = 'a,button,input,.card,.skill,.lab,.stat';
+  document.addEventListener('mouseover', function(e){
+    if (e.target.closest(hov)) cur.classList.add('big');
+  });
+  document.addEventListener('mouseout', function(e){
+    if (e.target.closest(hov)) cur.classList.remove('big');
+  });
+})();
+
+/* ===================== 鼠标光圈 ===================== */
+(function(){
+  var g = document.getElementById('glow'), gx = innerWidth/2, gy = innerHeight/2, x = gx, y = gy;
+  document.addEventListener('mousemove', function(e){ gx = e.clientX; gy = e.clientY; });
+  (function loop(){
+    x += (gx-x)*0.06; y += (gy-y)*0.06;
+    g.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ===================== 开屏 ===================== */
+(function(){
+  var boot = document.getElementById('boot'), bi = boot.querySelector('.boot-bar i');
+  var v = 0;
+  var tm = setInterval(function(){
+    v += Math.random()*18 + 6;
+    if (v > 100) v = 100;
+    bi.style.width = v + '%';
+    if (v >= 100){
+      clearInterval(tm);
+      setTimeout(function(){ boot.classList.add('off'); document.body.style.overflow=''; }, 380);
+    }
+  }, 130);
+  document.body.style.overflow = 'hidden';
+})();
+
+/* ===================== 打字机 ===================== */
+(function(){
+  var el = document.getElementById('typed');
+  var lines = [
+    '把想法变成能跑的东西。',
+    '和模型对话，比和人吵架有意思。',
+    'Born in 2010, built by curiosity.',
+    '我正在训练自己的下一步。'
+  ];
+  var li = 0, ci = 0, del = false;
+  function tick(){
+    var s = lines[li];
+    if (!del){
+      ci++;
+      el.textContent = s.slice(0, ci);
+      if (ci >= s.length){ del = true; return setTimeout(tick, 1700); }
+      setTimeout(tick, 78);
+    } else {
+      ci--;
+      el.textContent = s.slice(0, ci);
+      if (ci <= 0){ del = false; li = (li+1)%lines.length; return setTimeout(tick, 320); }
+      setTimeout(tick, 34);
+    }
+  }
+  tick();
+})();
+
+/* ===================== 滚动：进度 / 导航 / 揭示 ===================== */
+(function(){
+  var bar = document.getElementById('bar'), hd = document.getElementById('hd');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+  var secs = navLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+
+  function onScroll(){
+    var st = window.scrollY || document.documentElement.scrollTop;
+    var h = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (h > 0 ? (st/h)*100 : 0) + '%';
+    hd.classList.toggle('solid', st > 40);
+    var idx = -1;
+    secs.forEach(function(s, i){
+      if (s && s.offsetTop - 160 <= st) idx = i;
+    });
+    navLinks.forEach(function(a, i){ a.classList.toggle('on', i === idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  var io = new IntersectionObserver(function(ents){
+    ents.forEach(function(en){
+      if (en.isIntersecting){
+        en.target.classList.add('in');
+        if (en.target.classList.contains('stats')) countUp(en.target);
+        var tracks = en.target.querySelectorAll ? en.target.querySelectorAll('.track i') : [];
+        Array.prototype.forEach.call(tracks, function(tr){
+          tr.style.width = tr.getAttribute('data-w') + '%';
+        });
+        io.unobserve(en.target);
+      }
+    });
+  }, {threshold:0.16, rootMargin:'0px 0px -8% 0px'});
+
+  document.querySelectorAll('.reveal').forEach(function(el, i){
+    el.style.transitionDelay = (Math.min(i%5,4) * 60) + 'ms';
+    io.observe(el);
+  });
+  document.querySelectorAll('.skill').forEach(function(el){ io.observe(el); });
+
+  function countUp(box){
+    var nums = box.querySelectorAll('b[data-n]');
+    Array.prototype.forEach.call(nums, function(n){
+      var target = parseInt(n.getAttribute('data-n'), 10);
+      var suffix = n.getAttribute('data-suffix') || '';
+      var start = null, dur = 1400;
+      function step(ts){
+        if (!start) start = ts;
+        var pr = Math.min((ts-start)/dur, 1);
+        var ease = 1 - Math.pow(1-pr, 3);
+        n.textContent = Math.floor(target*ease) + suffix;
+        if (pr < 1) requestAnimationFrame(step);
+        else n.textContent = target + suffix;
+      }
+      requestAnimationFrame(step);
+    });
+  }
+})();
+
+/* ===================== 卡片光斑 / 3D 倾斜 ===================== */
+(function(){
+  document.querySelectorAll('.card').forEach(function(c){
+    c.addEventListener('mousemove', function(e){
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+  document.querySelectorAll('.lab').forEach(function(c){
+    c.addEventListener('mousemove', function(e){
+      var r = c.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      c.style.transform = 'perspective(900px) rotateY(' + (px*9) + 'deg) rotateX(' + (-py*9) + 'deg) translateY(-6px)';
+    });
+    c.addEventListener('mouseleave', function(){ c.style.transform = ''; });
+  });
+})();
+
+/* ===================== 终端 ===================== */
+(function(){
+  var body = document.getElementById('termBody');
+  var input = document.getElementById('termIn');
+  var hist = [], hi = -1;
+
+  function line(txt, cls){
+    var d = document.createElement('div');
+    d.className = cls || 'o';
+    d.textContent = txt;
+    body.appendChild(d);
+    body.scrollTop = body.scrollHeight;
+  }
+  function echo(cmd){
+    var d = document.createElement('div');
+    var u = document.createElement('span');
+    u.className = 'u';
+    u.textContent = 'heyihan@ai-lab ❯ ';
+    d.appendChild(u);
+    d.appendChild(document.createTextNode(cmd));
+    body.appendChild(d);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  var cmds = {
+    help: function(){
+      line('可用命令：');
+      line('  whoami    — 我是谁');
+      line('  age       — 版本号');
+      line('  ai        — 我对 AI 的看法');
+      line('  skills    — 技能清单');
+      line('  love      — 我最喜欢的事');
+      line('  joke      — 来一个 AI 冷笑话');
+      line('  fortune   — 抽一句今日签');
+      line('  matrix    — 嗯…小心点');
+      line('  clear     — 清屏');
+    },
+    whoami: function(){
+      line('何逸涵 / HE YIHAN');
+      line('身份：2010 年出生的 AI 探索者');
+      line('状态：每天都在和模型说话');
+      line('信条：先跑起来，再想为什么。');
+    },
+    age: function(){ line('v16.x —— 内核稳定，功能持续更新，暂未发布正式版。'); },
+    ai: function(){
+      line('AI 不是替我思考的机器，');
+      line('而是一个能把我的想法放大十倍的地方。');
+      line('所以真正重要的是——你到底想做什么。');
+    },
+    skills: function(){
+      line('提示工程 / AI 智能体 / Python 小工具 / AI 视觉创作 / 模型调优 / 无限好奇心');
+    },
+    love: function(){
+      line('看到一个想法从脑子里跑到屏幕上，然后真的能用的那一瞬间。');
+    },
+    joke: function(){
+      var arr = [
+        '为什么 AI 很少迷路？因为它总会先 lookup 一下。',
+        '我让模型写诗，它写了三行就停了——说是 token 用完了，感情也刚好。',
+        '有个人问 AI：你能替我写完作业吗？AI：可以，但你要先学会问我。'
+      ];
+      line(arr[Math.floor(Math.random()*arr.length)]);
+    },
+    fortune: function(){
+      var arr = [
+        '今天适合开一个新项目，哪怕只有一行代码。',
+        '你的下一个 prompt，会比你想象的更有效。',
+        'bug 不是失败，是模型在提醒你它还需要更多上下文。',
+        '保持好奇，好奇心是唯一不会过时的技能。',
+        '凌晨两点的灵感，请在早上八点再确认一遍。'
+      ];
+      line(arr[Math.floor(Math.random()*arr.length)]);
+    },
+    matrix: function(){
+      var chars = '01アイウエオカキクケコサシスセソ何逸涵AI';
+      var n = 0;
+      var tm = setInterval(function(){
+        var s = '';
+        for (var i=0;i<48;i++) s += chars[Math.floor(Math.random()*chars.length)];
+        line(s, 'ok');
+        if (++n > 8) clearInterval(tm);
+      }, 70);
+    },
+    clear: function(){ body.innerHTML = ''; }
+  };
+
+  line('heyihan@ai-lab ~ % login', 'o');
+  line('Welcome, visitor. 输入 help 查看可用命令。', 'ok');
+  line('');
+
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){
+      var v = input.value.trim();
+      input.value = '';
+      if (!v) return;
+      hist.push(v); hi = hist.length;
+      echo(v);
+      var key = v.toLowerCase();
+      if (cmds[key]) cmds[key]();
+      else if (key.indexOf('sudo') === 0) line('权限不足：你还没有 root，但你有好奇心。', 'er');
+      else line('command not found: ' + v + ' —— 试试 help', 'er');
+      line('');
+    } else if (e.key === 'ArrowUp'){
+      if (hi > 0){ hi--; input.value = hist[hi] || ''; }
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown'){
+      if (hi < hist.length - 1){ hi++; input.value = hist[hi] || ''; }
+      else { hi = hist.length; input.value = ''; }
+      e.preventDefault();
+    }
+  });
+
+  document.querySelector('.term-wrap').addEventListener('click', function(){ input.focus(); });
+})();
+
+/* ===================== 键盘彩蛋 ===================== */
+(function(){
+  var buf = '';
+  document.addEventListener('keydown', function(e){
+    buf = (buf + e.key.toLowerCase()).slice(-4);
+    if (buf === 'ai!!' || buf === 'heyh'){
+      document.body.style.transition = 'filter .3s';
+      document.body.style.filter = 'hue-rotate(180deg) saturate(1.5)';
+      setTimeout(function(){ document.body.style.filter = ''; }, 900);
+    }
+  });
+})();
+</script>
+</body>
+</html>
